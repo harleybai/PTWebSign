@@ -503,12 +503,25 @@
                 sortable: 'true',
                 width: 150,
                 formatter: function (play_date, item) {
-                    let updated_at = item.updated_at || "";
-                    let updated_at_show = updated_at || "--";
-                    if ((today === play_date && play_date > updated_at)) {
-                        return '<span style="color: red; "><b>' + play_date + '</b><br>' + updated_at_show + '</span>';
+                    if (today === play_date) {
+                        return '<span style="color: red; "><b>' + play_date + '</span>';
                     }
-                    return play_date + '<br>' + updated_at_show;
+                    return play_date;
+                }
+            }, {
+                field: 'updated_at',
+                title: '更新时间',
+                align: 'center',
+                valign: 'middle',
+                sortable: 'true',
+                width: 150,
+                formatter: function (updated_at, item) {
+                    let updated_at_show = updated_at || "--";
+                    let play_date = item.play_date || "";
+                    if ((today === play_date && play_date > updated_at)) {
+                        return '<span style="color: red; "><b>' + updated_at_show + '</span>';
+                    }
+                    return updated_at_show;
                 }
             }, {
                 field: 'time',
