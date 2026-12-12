@@ -250,6 +250,13 @@
                 <div class="col-sm-10"><input id="f_video" type="text" class="form-control" value="${value}" placeholder="请输入视频链接..."></div>
                 </div>`;
         };
+        const updatedAtModel = () => {
+            const value = new Date().format("yyyy-MM-dd hh:mm:ss");
+            return `<div class="form-group">
+                <label for="f_updated_at" class="col-sm-2 control-label">更新时间</label>
+                <div class="col-sm-10"><input id="f_updated_at" type="text" class="form-control" value="${value}" placeholder="请输入更新时间..."></div>
+                </div>`;
+        };
 
         //时间格式化
         Date.prototype.format = function (format) {
@@ -312,6 +319,7 @@
                     progressModel(row['progress']), seenEpModel(row['seen_episode']),
                     dateModel(row['date']), weekModel(), timeModel(row['time']),
                     doubanModel(row['douban']), bgmModel(row['bgm']), videoModel(row['video']),
+                    updatedAtModel(),
                     '</form>'].join(''));
                 $('#p_add').click(function () { $('input#f_progress').val(progress_add_one($('input#f_progress').val().trim())); });
                 $('#seen_episode_add').click(function () { $('input#f_seen_episode').val(seen_episode_add_one($('input#f_seen_episode').val().trim())); });
@@ -347,6 +355,7 @@
                     info.douban = $("input#f_douban").val().trim();
                     info.bgm = $("input#f_bgm").val().trim();
                     info.video = $("input#f_video").val().trim();
+                    info.updated_at = $("input#f_updated_at").val().trim();
                     info.id = row['id'];
                     console.log(info);
                     $.post('/play/update', info, function (res) {

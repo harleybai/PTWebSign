@@ -8,7 +8,9 @@ import os
 import time
 import logging
 import requests
+import re
 
+from datetime import datetime
 from bottle import Bottle, run, error, static_file, request
 
 app = Bottle()
@@ -104,6 +106,9 @@ def playlist_page_update():
     t_bgm = request.forms.bgm
     t_video = request.forms.video
     t_seen_episode = request.forms.seen_episode
+    t_updated_at = request.forms.updated_at
+    if not validate_datetime_strict(t_updated_at):
+        return {"code": 1, "msg": "Invalid datetime format.", "data": t_updated_at}
     # 下载图片更新链接
     data = model.get_play_by_id(t_id)
     try:
@@ -121,7 +126,7 @@ def playlist_page_update():
                 t_bgm,
                 t_video,
                 t_seen_episode,
-                time.strftime("%Y-%m-%d %H:%M:%S", time.localtime()),
+                t_updated_at,
                 t_id,
             )
         )
@@ -287,6 +292,19 @@ def directory_init():
     for p in d:
         if not os.path.exists(p):
             os.makedirs(p)
+
+
+DATETIME_PATTERN = re.compile(r"^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$")
+
+
+def validate_datetime_strict(s: str) -> bool:
+    if not isinstance(s, str) or not DATETIME_PATTERN.match(s):
+        return False
+    try:
+        datetime.strptime(s, "%Y-%m-%d %H:%M:%S")
+        return True
+    except ValueError:
+        return False
 
 
 if __name__ == "__main__":
