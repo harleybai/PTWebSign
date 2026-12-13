@@ -6,11 +6,7 @@ import model
 import video_parser
 import os
 import time
-import logging
-import requests
-import re
-
-from datetime import datetime
+import utils
 from bottle import Bottle, run, error, static_file, request
 
 app = Bottle()
@@ -86,7 +82,7 @@ def play_add():
     for k in keys:
         if k not in t_data:
             return {"code": 1, "msg": "add play info failed.", "data": t_data}
-    t_data["pic"] = img_download_play_list(t_data["pic"])
+    t_data["pic"] = utils.img_download_play_list(t_data["pic"])
     t_data["updated_at"] = time.strftime("%Y-%m-%d %H:%M:%S", time.localtime())
     model.create_play(t_data)
     return {"code": 0, "msg": "add paly info successfully."}
@@ -107,12 +103,12 @@ def playlist_page_update():
     t_video = request.forms.video
     t_seen_episode = request.forms.seen_episode
     t_updated_at = request.forms.updated_at
-    if not validate_datetime_strict(t_updated_at):
+    if not utils.validate_datetime_strict(t_updated_at):
         return {"code": 1, "msg": "Invalid datetime format.", "data": t_updated_at}
     # 下载图片更新链接
     data = model.get_play_by_id(t_id)
     try:
-        t_pic = img_download_play_list(t_pic)
+        t_pic = utils.img_download_play_list(t_pic)
         sql = (
             "UPDATE t_play SET pic = '%s', title = '%s', progress = '%s', week = '%s', date = '%s', time = '%s', douban = '%s', bgm = '%s', video = '%s', seen_episode = '%s', updated_at = '%s' where id = %d"
             % (
@@ -249,62 +245,11 @@ def error404():
     return "Nothing here, sorry"
 
 
-def img_download_play_list(url: str) -> str:
-    if not url or not url.startswith("http"):
-        return url
-    img_type = url.split("/")[-1].split(".")[-1]
-    if img_type not in ["jpg", "img", "png", "webp", "jiff", "gif"]:
-        img_type = "jpg"
-    pic = (
-        "public/img/"
-        + time.strftime("%Y%m%d_%H%M%S", time.localtime())
-        + "."
-        + img_type
-    )
-    if os.path.exists(pic):
-        return pic
-    refer = url
-    if "doubanio.com" in url:
-        refer = "https://movie.douban.com/"
-    try:
-        headers = {
-            "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36",
-            "Referer": refer,
-            "Accept": "image/webp,image/apng,image/*,*/*;q=0.8",
-            "Accept-Language": "zh-CN,zh;q=0.9,en;q=0.8",
-        }
-        rsp = requests.get(url, headers=headers, timeout=(5, 10))
-        if rsp.status_code == 200:
-            with open(pic, "wb") as file:
-                file.write(rsp.content)
-            return pic
-        else:
-            logging.error("requests.get err, status_code：%d" % rsp.status_code)
-            return url
-    except Exception as e:
-        print(e)
-        logging.error("download img err, url: %s" % url)
-        return url
-
-
 def directory_init():
     d = ["data", "public/img"]
     for p in d:
         if not os.path.exists(p):
             os.makedirs(p)
-
-
-DATETIME_PATTERN = re.compile(r"^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$")
-
-
-def validate_datetime_strict(s: str) -> bool:
-    if not isinstance(s, str) or not DATETIME_PATTERN.match(s):
-        return False
-    try:
-        datetime.strptime(s, "%Y-%m-%d %H:%M:%S")
-        return True
-    except ValueError:
-        return False
 
 
 if __name__ == "__main__":
