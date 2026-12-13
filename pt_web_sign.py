@@ -250,10 +250,8 @@ def error404():
 
 
 def img_download_play_list(url: str) -> str:
-    # 不是外部图片，则不下载
     if not url or not url.startswith("http"):
         return url
-    # 保存图片路径
     img_type = url.split("/")[-1].split(".")[-1]
     if img_type not in ["jpg", "img", "png", "webp", "jiff", "gif"]:
         img_type = "jpg"
@@ -265,11 +263,13 @@ def img_download_play_list(url: str) -> str:
     )
     if os.path.exists(pic):
         return pic
-    # 下载图片
+    refer = url
+    if "doubanio.com" in url:
+        refer = "https://movie.douban.com/"
     try:
         headers = {
             "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36",
-            "Referer": url,
+            "Referer": refer,
             "Accept": "image/webp,image/apng,image/*,*/*;q=0.8",
             "Accept-Language": "zh-CN,zh;q=0.9,en;q=0.8",
         }
