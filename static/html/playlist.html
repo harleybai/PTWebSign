@@ -543,7 +543,7 @@
                     let play_date = item.play_date || "";
                     let play_time = item.time || "";
                     let play_date_time = play_time ? play_date + " " + play_time : play_date;
-                    if ((today === play_date && play_date_time >= updated_at))
+                    if ((today === play_date && (!play_time || play_time <= new Date().format("hh:mm")) && play_date_time >= updated_at))
                         return '<span style="color: red; "><b>' + updated_at_show + '</b></span>';
                     else if (item?.type == typeAnime && is_Within_7d_before(updated_at, play_date_time))
                         return '<span style="color: red; "><b>' + updated_at_show + '</b></span>';
