@@ -383,6 +383,7 @@
                         let info = res.data;
                         info.progress = progress_add_one(info.progress);
                         info.seen_episode = seen_episode_add_one(info.seen_episode);
+                        info.updated_at = new Date().format("yyyy-MM-dd hh:mm:ss");
                         $.post('/play/update', info, function (res) {
                             if (res.code === 0) {
                                 $('#table').bootstrapTable('remove', { field: 'id', values: [row['id']] });
@@ -396,15 +397,26 @@
             }
         };
 
+        const getURLFavicon = (url) => {
+            if (!url.match(/^https?:\/\//)) return '';
+            let icon = '';
+            if (m = url.match(/douban\.com/)) { icon = '/icon/douban_favicon.ico'; }
+            else if (m = url.match(/bilibili\.com/)) { icon = '/icon/bilibili_favicon.ico'; }
+            else if (m = url.match(/v\.qq\.com/)) { icon = '/icon/txsp_favicon.ico'; }
+            else if (m = url.match(/v\.youku\.com/)) { icon = '/icon/youku_favicon.svg'; }
+            else if (m = url.match(/bgm\.tv|bangumi\.tv/)) { icon = '/icon/bgm_favicon.ico'; }
+            return icon;
+        }
+
         const fmtURLShowStyle = (url) => {
             if (!url.match(/^https?:\/\//)) return url;
-            let icon = '';
+            let icon = getURLFavicon(url);
             let short = '';
-            if (m = url.match(/douban\.com\/subject\/(\d+)/)) { icon = '/icon/douban_favicon.ico'; short = m[1]; }
-            else if (m = url.match(/bilibili\.com.*media\/(\w+)/)) { icon = '/icon/bilibili_favicon.ico'; short = m[1]; }
-            else if (m = url.match(/bilibili\.com.*play\/(\w+)/)) { icon = '/icon/bilibili_favicon.ico'; short = m[1]; }
-            else if (m = url.match(/v\.qq\.com\/x\/cover\/(\w+)/)) { icon = '/icon/txsp_favicon.ico'; short = m[1]; }
-            else if (m = url.match(/v\.youku\.com\/v_show\/id_([\w=]+)/)) { icon = '/icon/youku_favicon.svg'; short = m[1]; }
+            if (m = url.match(/douban\.com\/subject\/(\d+)/)) { short = m[1]; }
+            else if (m = url.match(/bilibili\.com.*(media|play)\/(\w+)/)) { short = m[2]; }
+            else if (m = url.match(/v\.qq\.com\/x\/cover\/(\w+)/)) { short = m[1]; }
+            else if (m = url.match(/v\.youku\.com\/v_show\/id_([\w=]+)/)) { short = m[1]; }
+            else if (m = url.match(/(bgm\.tv|bangumi\.tv)\/subject\/(\d+)/)) { short = m[2]; }
             else { icon = ''; const link = new URL(url); short = link.hostname; }
             return icon
                 ? `<a target="_blank" href="${url}"><img src="${icon}" style="height: 16px;"> ${short}</a>`
@@ -499,9 +511,7 @@
                 width: 80,
                 formatter: function (week, item) {
                     let updated_at = item.updated_at || "";
-                    if (today === item.play_date && item.play_date > updated_at && week === dayOfWeek[new Date().getDay()]) {
-                        return '<span style="color: red; "><b>' + week + '</b></span>';
-                    }
+                    if (today === item.play_date) return '<span style="color: red; "><b>' + week + '</b></span>';
                     return '<b>' + (week === '' ? '--' : week) + '</b>';
                 }
             }, {
@@ -510,12 +520,16 @@
                 align: 'center',
                 valign: 'middle',
                 sortable: 'true',
-                width: 150,
+                width: 200,
                 formatter: function (play_date, item) {
+                    let play_time = item.time || "";
+                    let play_date_time = play_time ? play_date + " " + play_time : play_date;
                     if (today === play_date) {
-                        return '<span style="color: red; "><b>' + play_date + '</span>';
+                        if (!play_time || play_time <= new Date().format("hh:mm"))
+                            return '<span style="color: red; "><b>' + play_date_time + '</b></span>';
+                        return '<b>' + play_date_time + '</b>';
                     }
-                    return play_date;
+                    return play_date_time;
                 }
             }, {
                 field: 'updated_at',
@@ -527,24 +541,13 @@
                 formatter: function (updated_at, item) {
                     let updated_at_show = updated_at || "--";
                     let play_date = item.play_date || "";
-                    if ((today === play_date && play_date > updated_at)) {
-                        return '<span style="color: red; "><b>' + updated_at_show + '</span>';
-                    }
-                    return updated_at_show;
-                }
-            }, {
-                field: 'time',
-                title: '播出时间',
-                align: 'center',
-                valign: 'middle',
-                width: 70,
-                formatter: function (value, item) {
-                    let t_now = new Date().format('hh:mm')
-                    let updated_at = item.updated_at || "";
-                    if (today === item.play_date && item.play_date > updated_at && value <= t_now) {
-                        return '<span style="color: red; "><b>' + value + '</b></span>';
-                    }
-                    return value === '' ? '--' : value;
+                    let play_time = item.time || "";
+                    let play_date_time = play_time ? play_date + " " + play_time : play_date;
+                    if ((today === play_date && play_date_time >= updated_at))
+                        return '<span style="color: red; "><b>' + updated_at_show + '</b></span>';
+                    else if (item?.type == typeAnime && is_Within_7d_before(updated_at, play_date_time))
+                        return '<span style="color: red; "><b>' + updated_at_show + '</b></span>';
+                    else return updated_at_show;
                 }
             }, {
                 field: 'douban',
@@ -588,6 +591,14 @@
             escape: true
         });
 
+        function is_Within_7d_before(updated_at, target_time) {
+            const updated = new Date(updated_at.replace(/-/g, '/'));
+            const target = new Date(target_time.replace(/-/g, '/'));
+            if (isNaN(updated) || isNaN(target)) return false;
+            const target_7d_before = new Date(target.getTime() - 7 * 24 * 60 * 60 * 1000);
+            return updated.getTime() <= target_7d_before.getTime();
+        }
+
         function format_append(data) {
             let d = {
                 "Sunday": [],
@@ -620,10 +631,11 @@
                     }
                 }
             }
+            // 周播且已到播出日期
             let index = new Date().getDay();
             for (let i = index; i < dayOfWeek.length; i++) {
                 d[dayOfWeek[i]].sort(function (a, b) {
-                    return a.date === b.date ? (a.time > b.time ? 1 : -1) : (a.date > b.date ? 1 : -1);
+                    return a.time === b.time ? 0 : (a.time > b.time ? 1 : -1);
                 });
                 for (let key in d[dayOfWeek[i]]) {
                     table_append(d[dayOfWeek[i]][key], dayOfWeek[i]);
@@ -631,12 +643,15 @@
             }
             for (let i = 0; i < index; i++) {
                 d[dayOfWeek[i]].sort(function (a, b) {
-                    return a.date === b.date ? (a.time > b.time ? 1 : -1) : (a.date > b.date ? 1 : -1);
+                    if (a.date !== b.date) return a.date > b.date ? 1 : -1;
+                    if (a.time === b.time) return 0;
+                    return a.time > b.time ? 1 : -1;
                 });
                 for (let key in d[dayOfWeek[i]]) {
                     table_append(d[dayOfWeek[i]][key], dayOfWeek[i]);
                 }
             }
+            // 非周播+未到播出日期
             for (let k in m) {
                 table_append(m[k]);
             }
