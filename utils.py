@@ -6,7 +6,7 @@ import requests
 import re
 import os
 import time
-import datetime
+from datetime import datetime
 from urllib.parse import urlparse, unquote
 
 ALLOWED_EXTS = {
