@@ -74,6 +74,7 @@ def play_add():
         "week",
         "date",
         "time",
+        "imdb",
         "douban",
         "bgm",
         "video",
@@ -98,6 +99,7 @@ def playlist_page_update():
     t_week = request.forms.week
     t_date = request.forms.date
     t_time = request.forms.time
+    t_imdb = request.forms.imdb
     t_douban = request.forms.douban
     t_bgm = request.forms.bgm
     t_video = request.forms.video
@@ -110,7 +112,7 @@ def playlist_page_update():
     try:
         t_pic = utils.img_download_play_list(t_pic)
         sql = (
-            "UPDATE t_play SET pic = '%s', title = '%s', progress = '%s', week = '%s', date = '%s', time = '%s', douban = '%s', bgm = '%s', video = '%s', seen_episode = '%s', updated_at = '%s' where id = %d"
+            "UPDATE t_play SET pic = '%s', title = '%s', progress = '%s', week = '%s', date = '%s', time = '%s', imdb = '%s', douban = '%s', bgm = '%s', video = '%s', seen_episode = '%s', updated_at = '%s' where id = %d"
             % (
                 t_pic,
                 t_title,
@@ -118,6 +120,7 @@ def playlist_page_update():
                 t_week,
                 t_date,
                 t_time,
+                t_imdb,
                 t_douban,
                 t_bgm,
                 t_video,

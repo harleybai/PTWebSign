@@ -34,7 +34,8 @@ def init():
         `bgm` VARCHAR(255),
         `video` VARCHAR(255),
         `seen_episode` VARCHAR(32),
-        `updated_at` CHAR(19)
+        `updated_at` CHAR(19),
+        `imdb` VARCHAR(255)
         );""")
     conn.commit()
 
@@ -120,8 +121,8 @@ def create_play(data):
     c = conn.cursor()
     c.execute(
         """
-           INSERT INTO `t_play` (`pic`,`title`,`type`,`progress`,`week`,`date`,`time`,`douban`,`bgm`,`video`,`seen_episode`,`updated_at`)
-           VALUES ('%s','%s',%d,'%s','%s','%s','%s','%s','%s','%s','%s','%s');
+           INSERT INTO `t_play` (`pic`,`title`,`type`,`progress`,`week`,`date`,`time`,`douban`,`bgm`,`video`,`seen_episode`,`updated_at`,`imdb`)
+           VALUES ('%s','%s',%d,'%s','%s','%s','%s','%s','%s','%s','%s','%s','%s');
         """
         % (
             data["pic"],
@@ -136,6 +137,7 @@ def create_play(data):
             data["video"],
             data["seen_episode"],
             data["updated_at"],
+            data["imdb"],
         )
     )
     conn.commit()
@@ -183,6 +185,7 @@ def format_play(data):
                 "video": row[10],
                 "seen_episode": row[11],
                 "updated_at": row[12],
+                "imdb": row[13],
             }
         )
     return res

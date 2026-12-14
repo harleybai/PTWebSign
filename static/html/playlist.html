@@ -232,6 +232,12 @@
                 <div class="col-sm-10"><input id="f_time" type="time" class="form-control" value="${value}"></div>
                 </div>`;
         };
+        const imdbModel = (value = '') => {
+            return `<div class="form-group">
+                <label for="f_imdb" class="col-sm-2 control-label">IMDb链接</label>
+                <div class="col-sm-10"><input id="f_imdb" type="text" class="form-control" value="${value}" placeholder="请输入IMDb链接..."></div>
+                </div>`;
+        };
         const doubanModel = (value = '') => {
             return `<div class="form-group">
                 <label for="f_douban" class="col-sm-2 control-label">豆瓣链接</label>
@@ -318,7 +324,7 @@
                     idModel(row['id']), picModel(row['pic']), titleModel(row['title']),
                     progressModel(row['progress']), seenEpModel(row['seen_episode']),
                     dateModel(row['date']), weekModel(), timeModel(row['time']),
-                    doubanModel(row['douban']), bgmModel(row['bgm']), videoModel(row['video']),
+                    imdbModel(row['imdb']), doubanModel(row['douban']), bgmModel(row['bgm']), videoModel(row['video']),
                     updatedAtModel(),
                     '</form>'].join(''));
                 $('#p_add').click(function () { $('input#f_progress').val(progress_add_one($('input#f_progress').val().trim())); });
@@ -352,6 +358,7 @@
                     info.week = [...new Set(info.week)].filter(item => new Set(dayOfWeek).has(item)).join(",");
                     info.date = $("input#f_date").val().trim();
                     info.time = $("input#f_time").val().trim();
+                    info.imdb = $("input#f_imdb").val().trim();
                     info.douban = $("input#f_douban").val().trim();
                     info.bgm = $("input#f_bgm").val().trim();
                     info.video = $("input#f_video").val().trim();
@@ -398,9 +405,10 @@
         };
 
         const getURLFavicon = (url) => {
-            if (!url.match(/^https?:\/\//)) return '';
+            if (!url || !url.match(/^https?:\/\//)) return '';
             let icon = '';
-            if (m = url.match(/douban\.com/)) { icon = '/icon/douban_favicon.ico'; }
+            if (m = url.match(/imdb\.com/)) { icon = '/icon/imdb2.png'; }
+            else if (m = url.match(/douban\.com/)) { icon = '/icon/douban_favicon.ico'; }
             else if (m = url.match(/bilibili\.com/)) { icon = '/icon/bilibili_favicon.ico'; }
             else if (m = url.match(/v\.qq\.com/)) { icon = '/icon/txsp_favicon.ico'; }
             else if (m = url.match(/v\.youku\.com/)) { icon = '/icon/youku_favicon.svg'; }
@@ -409,10 +417,11 @@
         }
 
         const fmtURLShowStyle = (url) => {
-            if (!url.match(/^https?:\/\//)) return url;
+            if (!url || !url.match(/^https?:\/\//)) return url;
             let icon = getURLFavicon(url);
             let short = '';
-            if (m = url.match(/douban\.com\/subject\/(\d+)/)) { short = m[1]; }
+            if (m = url.match(/imdb\.com\/title\/tt(\d+)/)) { short = m[1]; }
+            else if (m = url.match(/douban\.com\/subject\/(\d+)/)) { short = m[1]; }
             else if (m = url.match(/bilibili\.com.*(media|play)\/(\w+)/)) { short = m[2]; }
             else if (m = url.match(/v\.qq\.com\/x\/cover\/(\w+)/)) { short = m[1]; }
             else if (m = url.match(/v\.youku\.com\/v_show\/id_([\w=]+)/)) { short = m[1]; }
@@ -550,6 +559,13 @@
                     else return updated_at_show;
                 }
             }, {
+                field: 'imdb',
+                title: 'IMDb链接',
+                align: 'center',
+                formatter: function (value) { return fmtURLShowStyle(value); },
+                valign: 'middle',
+                class: 'data-inline'
+            }, {
                 field: 'douban',
                 title: '豆瓣链接',
                 align: 'center',
@@ -676,6 +692,7 @@
                 'play_date': data.play_date,
                 'updated_at': data.updated_at,
                 'time': data.time,
+                'imdb': data.imdb,
                 'douban': data.douban,
                 'bgm': data.bgm,
                 'video': data.video,
@@ -709,7 +726,7 @@
             $('#my_modal div.modal-body').html(['<form class="form-horizontal" role="form">',
                 picModel(), titleModel(), typeModel(),
                 progressModel(), seenEpModel('0'), dateModel(), weekModel(), timeModel(now),
-                doubanModel(), bgmModel(), videoModel(),
+                imdbModel(), doubanModel(), bgmModel(), videoModel(),
                 '</form>'].join(''));
             $('#p_add').click(function () { $('input#f_progress').val(progress_add_one($('input#f_progress').val().trim())); });
             $('#seen_episode_add').click(function () { $('input#f_seen_episode').val(seen_episode_add_one($('input#f_seen_episode').val().trim())); });
@@ -740,6 +757,7 @@
                 data.week = [...new Set(data.week)].filter(item => new Set(dayOfWeek).has(item)).join(",");
                 data.date = $("input#f_date").val().trim();
                 data.time = $("input#f_time").val().trim();
+                data.imdb = $("input#f_imdb").val().trim();
                 data.douban = $("input#f_douban").val().trim();
                 data.bgm = $("input#f_bgm").val().trim();
                 data.video = $("input#f_video").val().trim();
